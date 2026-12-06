@@ -106,8 +106,16 @@ struct CaptureView: View {
     private var elapsed: TimeInterval { demo.isPreview ? demo.elapsed : recorder.elapsed }
     private var notice: String? { demo.isPreview ? demo.notice : recorder.notice }
 
+    private var usesFullWidth: Bool {
+        guard phase == nil else { return false }
+        switch presentation.page {
+        case .recent, .settings, .detail: return true
+        default: return false
+        }
+    }
+
     var body: some View {
-        WatchCanvas { layout in
+        WatchCanvas(fillsAvailableSpace: usesFullWidth) { layout in
             if let phase {
                 if phase == .recording {
                     recording(layout: layout)
@@ -339,7 +347,7 @@ struct CaptureView: View {
 
     private var recent: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
                     backButton { presentation.page = .home }
                     watchText(String(localized: "Recents"), 14, weight: .semibold)
@@ -379,8 +387,9 @@ struct CaptureView: View {
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
+            .padding(.horizontal, 10)
+            .padding(.top, 4)
+            .padding(.bottom, 8)
         }
         .scrollIndicators(.hidden)
     }
@@ -500,8 +509,10 @@ struct CaptureView: View {
                     WatchPill(String(localized: "Delete audio"), height: 40) { presentation.deleting = capture }
                 }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 10)
+            .padding(.top, 4)
+            .padding(.bottom, 8)
         }
         .scrollIndicators(.hidden)
         .onDisappear(perform: recorder.stopPlayback)
@@ -515,14 +526,14 @@ struct CaptureView: View {
                     watchText(String(localized: "Settings"), 14, weight: .semibold)
                 }
                 if account.credentials == nil {
-                    WatchPill(String(localized: "Pair My Watch"), height: 40) { presentation.page = .pairing }
+                    WatchPill(String(localized: "Pair My Watch"), height: 44) { presentation.page = .pairing }
                 } else {
                     detailLabel(String(localized: "Watch paired"), icon: .check, color: WatchPalette.green)
-                    WatchPill(String(localized: "Unpair"), height: 40) { Task { await account.disconnect() } }
+                    WatchPill(String(localized: "Unpair"), height: 44) { Task { await account.disconnect() } }
                         .disabled(account.isSyncing || account.isDisconnecting)
                 }
                 if let openGallery {
-                    WatchPill(String(localized: "Design gallery"), icon: .grid, height: 40, action: openGallery)
+                    WatchPill(String(localized: "Design gallery"), icon: .grid, height: 44, size: 13, action: openGallery)
                 }
                 Toggle(isOn: $includeLocation) {
                     watchText(String(localized: "Add location"), 12)
@@ -536,8 +547,10 @@ struct CaptureView: View {
                     watchText(notice, 11, color: WatchPalette.secondary)
                 }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 10)
+            .padding(.top, 4)
+            .padding(.bottom, 8)
         }
         .scrollIndicators(.hidden)
     }

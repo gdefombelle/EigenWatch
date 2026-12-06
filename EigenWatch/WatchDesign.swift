@@ -46,6 +46,7 @@ struct WatchLayout {
 }
 
 struct WatchCanvas<Content: View>: View {
+    var fillsAvailableSpace = false
     @ViewBuilder let content: (WatchLayout) -> Content
 
     var body: some View {
@@ -55,15 +56,22 @@ struct WatchCanvas<Content: View>: View {
             // Some watchOS configurations draw the clock without a matching top inset.
             let topClearance = max(0, 40 - proxy.safeAreaInsets.top)
             let availableHeight = max(0, proxy.size.height - topClearance)
-            let scale = min(proxy.size.width / layout.width, availableHeight / layout.height)
-            content(layout)
-                .foregroundStyle(.white)
-                .frame(width: layout.width, height: layout.height)
-                .background(.black)
-                .clipShape(RoundedRectangle(cornerRadius: layout.cornerRadius))
-                .scaleEffect(scale)
-                .frame(width: proxy.size.width, height: availableHeight)
-                .padding(.top, topClearance)
+            Group {
+                if fillsAvailableSpace {
+                    content(layout)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                } else {
+                    let scale = min(proxy.size.width / layout.width, availableHeight / layout.height)
+                    content(layout)
+                        .frame(width: layout.width, height: layout.height)
+                        .background(.black)
+                        .clipShape(RoundedRectangle(cornerRadius: layout.cornerRadius))
+                        .scaleEffect(scale)
+                }
+            }
+            .foregroundStyle(.white)
+            .frame(width: proxy.size.width, height: availableHeight)
+            .padding(.top, topClearance)
         }
         .background { Color.black.ignoresSafeArea() }
         .preferredColorScheme(.dark)
