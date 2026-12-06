@@ -347,7 +347,7 @@ struct CaptureView: View {
 
     private var recent: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 6) {
                     backButton { presentation.page = .home }
                     watchText(String(localized: "Recents"), 14, weight: .semibold)
@@ -387,9 +387,9 @@ struct CaptureView: View {
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 12)
             .padding(.top, 4)
-            .padding(.bottom, 8)
+            .padding(.bottom, 10)
         }
         .scrollIndicators(.hidden)
     }
@@ -532,9 +532,6 @@ struct CaptureView: View {
                     WatchPill(String(localized: "Unpair"), height: 44) { Task { await account.disconnect() } }
                         .disabled(account.isSyncing || account.isDisconnecting)
                 }
-                if let openGallery {
-                    WatchPill(String(localized: "Design gallery"), icon: .grid, height: 44, size: 13, action: openGallery)
-                }
                 Toggle(isOn: $includeLocation) {
                     watchText(String(localized: "Add location"), 12)
                 }
@@ -542,6 +539,9 @@ struct CaptureView: View {
                     let megabytes = (Double(used) / 1_000_000).formatted(.number.precision(.fractionLength(1)))
                     watchText(String(localized: "\(megabytes) / 128 MB"),
                               11, color: WatchPalette.secondary)
+                }
+                if let openGallery {
+                    WatchPill(String(localized: "Design gallery"), icon: .grid, height: 44, size: 13, action: openGallery)
                 }
                 if let notice = account.syncNotice {
                     watchText(notice, 11, color: WatchPalette.secondary)
