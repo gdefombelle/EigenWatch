@@ -68,21 +68,23 @@ struct EigenQuestionScreen: View {
     var body: some View {
         GeometryReader { proxy in
             if presentation.listening {
-                VStack(spacing: 6) {
-                    title
-                    Spacer(minLength: 0)
-                    VStack(spacing: 8) {
-                        microphone
-                        watchText(String(localized: "I’m listening…"), 12, color: WatchPalette.secondary)
-                        watchText(String(localized: "“What did we decide about the Pro pack price?”"), 13)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
+                WatchFittingContent {
+                    VStack(spacing: 6) {
+                        title
+                        Spacer(minLength: 0)
+                        VStack(spacing: 8) {
+                            microphone
+                            watchText(String(localized: "I’m listening…"), 12, color: WatchPalette.secondary)
+                            watchText(String(localized: "“What did we decide about the Pro pack price?”"), 13)
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 0)
+                        WatchPill(String(localized: "Send"), height: 40) { presentation.listening = false }
                     }
-                    Spacer(minLength: 0)
-                    WatchPill(String(localized: "Send"), height: 40) { presentation.listening = false }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 6)
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 6) {

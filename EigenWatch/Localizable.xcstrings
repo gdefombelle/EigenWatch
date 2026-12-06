@@ -507,6 +507,17 @@
         }
       }
     },
+    "Demo" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démo"
+          }
+        }
+      }
+    },
     "Demo · sample data" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -601,13 +612,13 @@
     "EIGENVERTEX" : {
 
     },
-    "Enter it in Eigen on another device: Settings › Watches" : {
+    "Enter this code on another device at" : {
       "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saisissez-le dans Eigen sur un autre appareil : Réglages › Montres"
+            "value" : "Sur un autre appareil, saisissez ce code sur"
           }
         }
       }

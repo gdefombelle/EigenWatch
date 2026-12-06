@@ -106,28 +106,22 @@ struct CaptureView: View {
     private var elapsed: TimeInterval { demo.isPreview ? demo.elapsed : recorder.elapsed }
     private var notice: String? { demo.isPreview ? demo.notice : recorder.notice }
 
-    private var usesFullWidth: Bool {
-        guard phase == nil else { return false }
-        switch presentation.page {
-        case .recent, .settings, .detail: return true
-        default: return false
-        }
-    }
-
     var body: some View {
-        WatchCanvas(fillsAvailableSpace: usesFullWidth) { layout in
+        WatchCanvas { layout in
             if let phase {
                 if phase == .recording {
-                    recording(layout: layout)
+                    WatchFittingContent { recording(layout: layout) }
                 } else {
-                    interrupted(phase)
+                    WatchFittingContent { interrupted(phase) }
                 }
             } else {
                 switch presentation.page {
-                case .home: home(layout: layout)
+                case .home: WatchFittingContent { home(layout: layout) }
                 case .recent: recent
                 case .progress(let id):
-                    if let capture = capture(id) { progress(capture, layout: layout) }
+                    if let capture = capture(id) {
+                        WatchFittingContent { progress(capture, layout: layout) }
+                    }
                 case .detail(let id):
                     if let capture = capture(id) { detail(capture) }
                 case .settings: settings
@@ -163,7 +157,7 @@ struct CaptureView: View {
                     }
                 }
                 .padding(.leading, 16)
-                .offset(y: -6)
+                .offset(y: -30)
             }
         }
         .onChange(of: recordingLaunch.isPending, initial: true) { _, isPending in
@@ -262,19 +256,19 @@ struct CaptureView: View {
             .frame(minHeight: 18)
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(.vertical, layout.isShort ? 4 : 10)
     }
 
     private func recording(layout: WatchLayout) -> some View {
         let markers = demo.isPreview ? demo.markerOffsets : (recorder.active?.markers.map(\.offset) ?? [])
         let timerSize: CGFloat = layout.timerSize(elapsed: elapsed)
 
-        return VStack(spacing: 4) {
+        return VStack(spacing: layout.isShort ? 2 : 4) {
             HStack(spacing: 6) {
                 Circle().fill(WatchPalette.red).frame(width: 8, height: 8)
                 watchText(String(localized: "Recording in progress"), 12, weight: .semibold, color: WatchPalette.recording)
             }
-            .frame(height: 18)
+            .frame(height: layout.isShort ? 15 : 18)
             watchText(duration(elapsed), timerSize, weight: .semibold, lineHeight: timerSize * 1.05)
                 .monospacedDigit()
                 .tracking(-0.02 * timerSize)
@@ -295,14 +289,15 @@ struct CaptureView: View {
                 watchText(markers.last.map { String(localized: "Last marker at \(duration($0))") } ?? String(localized: "No markers"),
                           11, color: WatchPalette.secondary, lineHeight: 14)
             }
-            Spacer(minLength: 4)
+            Spacer(minLength: layout.isShort ? 0 : 4)
             WatchPill(String(localized: "Stop"), icon: .stop, height: layout.stopHeight, size: 17,
                       color: WatchPalette.red, radius: 26, action: stop)
-            WatchPill(String(localized: "Mark this moment"), icon: .flag, height: 40, size: 13, action: mark)
+            WatchPill(String(localized: "Mark this moment"), icon: .flag,
+                      height: layout.isShort ? 34 : 40, size: 13, action: mark)
         }
         .padding(.horizontal, 12)
-        .padding(.top, 10)
-        .padding(.bottom, 9)
+        .padding(.top, layout.isShort ? 2 : 8)
+        .padding(.bottom, layout.isShort ? 4 : 8)
         .overlay(alignment: .top) {
             GeometryReader { bounds in
                 if let markerToast = presentation.markerToast {
@@ -374,7 +369,9 @@ struct CaptureView: View {
                                 .lineLimit(1)
                             HStack(spacing: 4) {
                                 WatchIcon(status.icon, size: 11)
-                                watchText(status.text, 11, color: status.color).lineLimit(1)
+                                watchText(status.text, 11, color: status.color)
+                                    .lineLimit(2)
+                                    .minimumScaleFactor(0.9)
                             }
                             .foregroundStyle(status.color)
                         }
@@ -405,7 +402,7 @@ struct CaptureView: View {
         let labels = [String(localized: "Saved on the watch"), waiting ? waitingLabel : String(localized: "Uploading"),
                       String(localized: "Transcribing"), String(localized: "Session ready")]
 
-        return VStack(alignment: .leading, spacing: 5) {
+        return VStack(alignment: .leading, spacing: layout.isShort ? 3 : 5) {
             Button { presentation.page = .detail(capture.id) } label: {
                 watchText(title(capture), 14, weight: .semibold, lineHeight: 17)
                     .lineLimit(1)
@@ -441,7 +438,7 @@ struct CaptureView: View {
             }
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(.vertical, layout.isShort ? 4 : 10)
     }
 
     @ViewBuilder private func progressIcon(done: Bool, active: Bool, queued: Bool) -> some View {

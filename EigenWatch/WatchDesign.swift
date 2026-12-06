@@ -16,28 +16,29 @@ enum WatchPalette {
 
 struct WatchLayout {
     private let fraction: CGFloat
+    let availableHeight: CGFloat
     let showsExtraDetail: Bool
 
-    init(screenWidth: CGFloat) {
+    init(screenWidth: CGFloat, availableHeight: CGFloat) {
         fraction = min(1, max(0, (screenWidth - 176) / (208 - 176)))
-        showsExtraDetail = screenWidth >= 198
+        self.availableHeight = availableHeight
+        showsExtraDetail = screenWidth >= 198 && availableHeight >= 224
     }
 
-    var width: CGFloat { interpolate(176, 208) }
-    var height: CGFloat { interpolate(215, 248) }
-    var cornerRadius: CGFloat { interpolate(40, 46) }
-    var recordRing: CGFloat { interpolate(96, 112) }
-    var recordDisc: CGFloat { interpolate(66, 78) }
-    var stopHeight: CGFloat { interpolate(48, 52) }
-    var progressRow: CGFloat { interpolate(22, 26) }
-    var qrSize: CGFloat { interpolate(96, 118) }
+    var isShort: Bool { availableHeight < 205 }
+    var recordRing: CGFloat { min(interpolate(96, 112), max(56, availableHeight - 80)) }
+    var recordDisc: CGFloat { recordRing * 0.69 }
+    var stopHeight: CGFloat { isShort ? 40 : interpolate(48, 52) }
+    var progressRow: CGFloat { isShort ? 19 : interpolate(22, 26) }
+    var qrSize: CGFloat { min(interpolate(96, 118), max(80, availableHeight - 106)) }
     var backupCodeSize: CGFloat { interpolate(26, 30) }
     var inlineCodeSize: CGFloat { interpolate(19, 22) }
     var inlineCodeHeight: CGFloat { interpolate(22, 25) }
-    var inlineButtonHeight: CGFloat { interpolate(32, 40) }
+    var inlineButtonHeight: CGFloat { isShort ? 32 : 40 }
 
     func timerSize(elapsed: TimeInterval) -> CGFloat {
-        elapsed >= 3600 ? interpolate(34, 40) : interpolate(44, 52)
+        if isShort { return elapsed >= 3600 ? 32 : 38 }
+        return elapsed >= 3600 ? interpolate(34, 40) : interpolate(44, 52)
     }
 
     private func interpolate(_ compact: CGFloat, _ large: CGFloat) -> CGFloat {
@@ -46,35 +47,36 @@ struct WatchLayout {
 }
 
 struct WatchCanvas<Content: View>: View {
-    var fillsAvailableSpace = false
     @ViewBuilder let content: (WatchLayout) -> Content
 
     var body: some View {
         GeometryReader { proxy in
             let screenWidth = proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing
-            let layout = WatchLayout(screenWidth: screenWidth)
-            // Some watchOS configurations draw the clock without a matching top inset.
-            let topClearance = max(0, 40 - proxy.safeAreaInsets.top)
-            let availableHeight = max(0, proxy.size.height - topClearance)
-            Group {
-                if fillsAvailableSpace {
-                    content(layout)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                } else {
-                    let scale = min(proxy.size.width / layout.width, availableHeight / layout.height)
-                    content(layout)
-                        .frame(width: layout.width, height: layout.height)
-                        .background(.black)
-                        .clipShape(RoundedRectangle(cornerRadius: layout.cornerRadius))
-                        .scaleEffect(scale)
-                }
-            }
-            .foregroundStyle(.white)
-            .frame(width: proxy.size.width, height: availableHeight)
-            .padding(.top, topClearance)
+            let topInset = proxy.safeAreaInsets.top
+            // Reclaim at most 8 points from the tall status area, leaving room for the clock.
+            let topAdjustment = max(0, 24 - topInset) - min(8, max(0, topInset - 38))
+            let availableHeight = max(0, proxy.size.height - topAdjustment)
+            content(WatchLayout(screenWidth: screenWidth, availableHeight: availableHeight))
+                .foregroundStyle(.white)
+                .frame(width: proxy.size.width, height: availableHeight, alignment: .top)
+                .padding(.top, topAdjustment)
         }
         .background { Color.black.ignoresSafeArea() }
         .preferredColorScheme(.dark)
+    }
+}
+
+struct WatchFittingContent<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            content()
+            ScrollView {
+                content()
+            }
+            .scrollIndicators(.hidden)
+        }
     }
 }
 

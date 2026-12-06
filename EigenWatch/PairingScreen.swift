@@ -3,6 +3,8 @@ import SwiftUI
 struct PairingScreen: View {
     enum Phase { case code, fallback, waiting, paired, expired }
 
+    private static let pairingAddress = "studio.eigenvertex.com/pair"
+
     let layout: WatchLayout
     let back: () -> Void
     let continuePairing: () -> Void
@@ -33,21 +35,26 @@ struct PairingScreen: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
-            if demo.phase == .paired {
-                paired
-            } else if demo.phase == .expired || timeline.date >= demo.expiresAt {
-                expired
-            } else {
-                switch demo.phase {
-                case .fallback: fallback(remaining: demo.expiresAt.timeIntervalSince(timeline.date))
-                case .waiting: waiting
-                default: qr
+            WatchFittingContent {
+                Group {
+                    if demo.phase == .paired {
+                        paired
+                    } else if demo.phase == .expired || timeline.date >= demo.expiresAt {
+                        expired
+                    } else {
+                        switch demo.phase {
+                        case .fallback: fallback(remaining: demo.expiresAt.timeIntervalSince(timeline.date))
+                        case .waiting: waiting
+                        default: qr
+                        }
+                    }
                 }
+                .padding(.horizontal, 10)
+                .padding(.top, 3)
+                .padding(.bottom, 6)
+                .multilineTextAlignment(.center)
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .multilineTextAlignment(.center)
     }
 
     private var formatted: String { "\(demo.code.prefix(3)) \(demo.code.suffix(3))" }
@@ -62,8 +69,8 @@ struct PairingScreen: View {
                     .layoutPriority(1)
                 Spacer(minLength: 0)
             }
-            .frame(height: 20)
-            if let qr = PairingQR("https://studio.eigenvertex.com/pair?code=\(demo.code)") {
+            .frame(height: 28)
+            if let qr = PairingQR("https://\(Self.pairingAddress)?code=\(demo.code)") {
                 Button { demo.phase = .waiting } label: {
                     QRCanvas(qr: qr)
                         .frame(width: layout.qrSize, height: layout.qrSize)
@@ -72,13 +79,13 @@ struct PairingScreen: View {
                 }
                 .buttonStyle(.plain)
             }
-            watchText(formatted, layout.inlineCodeSize, weight: .bold, lineHeight: layout.inlineCodeHeight)
-                .tracking(1.2)
-                .accessibilityLabel(String(localized: "Demo code \(formatted)"))
-            watchText(String(localized: "Scan with iPhone · Demo"), 11, color: WatchPalette.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(height: 13)
+            HStack(spacing: 6) {
+                watchText(formatted, layout.inlineCodeSize, weight: .bold, lineHeight: layout.inlineCodeHeight)
+                    .tracking(1.2)
+                    .accessibilityLabel(String(localized: "Demo code \(formatted)"))
+                watchText(String(localized: "Demo"), 10, color: WatchPalette.secondary)
+                    .accessibilityHidden(true)
+            }
             WatchPill(String(localized: "Backup code"), height: layout.inlineButtonHeight, size: 13) {
                 demo.phase = .fallback
             }
@@ -86,7 +93,7 @@ struct PairingScreen: View {
     }
 
     private func fallback(remaining: TimeInterval) -> some View {
-        VStack(spacing: 6) {
+        VStack(spacing: layout.isShort ? 4 : 6) {
             HStack(spacing: 6) {
                 backButton { demo.phase = .code }
                 watchText(String(localized: "Backup code"), 14, weight: .semibold)
@@ -95,10 +102,15 @@ struct PairingScreen: View {
             watchText(formatted, layout.backupCodeSize, weight: .bold)
                 .monospacedDigit()
                 .tracking(1.6)
-                .padding(.vertical, 4)
-            watchText(String(localized: "Enter it in Eigen on another device: Settings › Watches"), 12,
-                      color: WatchPalette.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, layout.isShort ? 0 : 4)
+            VStack(spacing: 3) {
+                watchText(String(localized: "Enter this code on another device at"), 11,
+                          color: WatchPalette.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                watchText(Self.pairingAddress, 12, weight: .semibold)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.82)
+            }
             Spacer(minLength: 0)
             HStack(spacing: 5) {
                 WatchIcon(.clock, size: 13)
