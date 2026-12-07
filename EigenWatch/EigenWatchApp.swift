@@ -6,12 +6,31 @@ struct EigenWatchApp: App {
 
     var body: some Scene {
         WindowGroup {
-            SplashGate(skip: recordingLaunch.skipSplash) {
-                #if DEBUG || EIGEN_DESIGN_GALLERY
-                WatchDebugRoot()
-                #else
-                CaptureView()
-                #endif
+            NavigationStack {
+                SplashGate(skip: recordingLaunch.skipSplash) {
+                    #if DEBUG || EIGEN_DESIGN_GALLERY
+                    WatchDebugRoot()
+                    #else
+                    CaptureView()
+                    #endif
+                }
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        // Keep the leading slot occupied so watchOS does not move its clock there.
+                        Color.clear.frame(width: 12, height: 12)
+                            .accessibilityHidden(true)
+                    }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        TimelineView(.everyMinute) { context in
+                            Text(context.date, format: .dateTime.day().month(.abbreviated).hour().minute())
+                                .font(.system(size: 10))
+                                .foregroundStyle(WatchPalette.secondary)
+                                .monospacedDigit()
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
+                        }
+                    }
+                }
             }
             .onOpenURL { recordingLaunch.open($0) }
         }
