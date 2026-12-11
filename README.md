@@ -31,4 +31,4 @@ son identifiant en arguments de lancement, par exemple `rec-long` ou
 
 ## Intégration serveur
 
-L’association réelle et la synchronisation sont désactivées dans la configuration livrée. [SERVER-CONTRACT.md](SERVER-CONTRACT.md) décrit les éléments à valider avant de les raccorder à la page d’approbation.
+L’association réelle est accessible depuis **Récentes → Réglages → Associer ma montre**. L’envoi audio reste désactivé dans la configuration livrée. [SERVER-CONTRACT.md](SERVER-CONTRACT.md) décrit l’intégration.

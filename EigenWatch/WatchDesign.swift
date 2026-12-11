@@ -30,11 +30,8 @@ struct WatchLayout {
     var recordDisc: CGFloat { recordRing * 0.69 }
     var stopHeight: CGFloat { isShort ? 40 : interpolate(48, 52) }
     var progressRow: CGFloat { isShort ? 19 : interpolate(22, 26) }
-    var qrSize: CGFloat { min(interpolate(96, 118), max(80, availableHeight - 106)) }
     var backupCodeSize: CGFloat { interpolate(26, 30) }
     var inlineCodeSize: CGFloat { interpolate(19, 22) }
-    var inlineCodeHeight: CGFloat { interpolate(22, 25) }
-    var inlineButtonHeight: CGFloat { isShort ? 32 : 40 }
 
     func timerSize(elapsed: TimeInterval) -> CGFloat {
         if isShort { return elapsed >= 3600 ? 32 : 38 }
@@ -47,6 +44,7 @@ struct WatchLayout {
 }
 
 struct WatchCanvas<Content: View>: View {
+    var fillsDisplay = false
     @ViewBuilder let content: (WatchLayout) -> Content
 
     var body: some View {
@@ -54,13 +52,14 @@ struct WatchCanvas<Content: View>: View {
             let screenWidth = proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing
             let topInset = proxy.safeAreaInsets.top
             // Reclaim at most 8 points from the tall status area, leaving room for the clock.
-            let topAdjustment = max(0, 24 - topInset) - min(8, max(0, topInset - 38))
+            let topAdjustment = fillsDisplay ? 0 : max(0, 24 - topInset) - min(8, max(0, topInset - 38))
             let availableHeight = max(0, proxy.size.height - topAdjustment)
             content(WatchLayout(screenWidth: screenWidth, availableHeight: availableHeight))
                 .foregroundStyle(.white)
                 .frame(width: proxy.size.width, height: availableHeight, alignment: .top)
                 .padding(.top, topAdjustment)
         }
+        .ignoresSafeArea(.container, edges: fillsDisplay ? .all : [])
         .background { Color.black.ignoresSafeArea() }
         .preferredColorScheme(.dark)
     }

@@ -21,6 +21,10 @@ final class WatchRecordingLaunch: ObservableObject {
         isPending = true
     }
 
+    func resetSplashBypass() {
+        skipSplash = isPending
+    }
+
     func consume() -> Bool {
         guard isPending else { return false }
         isPending = false

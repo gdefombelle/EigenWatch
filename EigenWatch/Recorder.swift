@@ -1,6 +1,7 @@
 import AVFoundation
 import Combine
 import CoreLocation
+import UserNotifications
 import WatchKit
 
 @MainActor
@@ -15,9 +16,13 @@ final class Recorder: NSObject, ObservableObject, AVAudioRecorderDelegate, AVAud
     @Published private(set) var notice: String?
     @Published private(set) var playingID: UUID?
     @Published private(set) var elapsed: TimeInterval = 0
+    @Published private(set) var recordingReminderAt: TimeInterval?
     @Published private(set) var storageUsed: Int?
 
     let store = CaptureStore()
+    static let backgroundReminderPreference = "backgroundRecordingReminders"
+    private static let reminderInterval: TimeInterval = 15 * 60
+    private static let reminderID = "eigen-watch-recording-reminder"
     private let audioSession = AVAudioSession.sharedInstance()
     private let locationManager = CLLocationManager()
     private var locationCaptureID: UUID?
@@ -27,15 +32,18 @@ final class Recorder: NSObject, ObservableObject, AVAudioRecorderDelegate, AVAud
     private var interruptionObserver: AnyCancellable?
     private var player: AVAudioPlayer?
     private var playbackSegments: [URL] = []
+    private var nextReminder = reminderInterval
 
     init(isPreview: Bool = false) {
         super.init()
         guard !isPreview else { return }
+        cancelBackgroundReminder()
         do {
             var stored = try store.load()
             if let unfinished = stored.first(where: { $0.endedAt == nil }) {
                 active = unfinished
                 elapsed = unfinished.duration
+                nextReminder = (floor(elapsed / Self.reminderInterval) + 1) * Self.reminderInterval
                 phase = .interrupted
                 stored.removeAll { $0.id == unfinished.id }
                 for index in stored.indices where stored[index].endedAt == nil {
@@ -77,6 +85,8 @@ final class Recorder: NSObject, ObservableObject, AVAudioRecorderDelegate, AVAud
             try store.save(capture)
             active = capture
             elapsed = 0
+            nextReminder = Self.reminderInterval
+            recordingReminderAt = nil
             openSegment()
             if phase == .recording, includeLocation { requestLocation(for: capture.id) }
         } catch CaptureStore.StorageError.limitReached {
@@ -98,6 +108,34 @@ final class Recorder: NSObject, ObservableObject, AVAudioRecorderDelegate, AVAud
         openSegment()
     }
 
+    func dismissRecordingReminder() {
+        recordingReminderAt = nil
+    }
+
+    private func checkRecordingReminder() {
+        guard elapsed >= nextReminder else { return }
+        nextReminder = (floor(elapsed / Self.reminderInterval) + 1) * Self.reminderInterval
+        recordingReminderAt = elapsed
+        scheduleBackgroundReminder()
+    }
+
+    private func scheduleBackgroundReminder() {
+        guard UserDefaults.standard.bool(forKey: Self.backgroundReminderPreference) else { return }
+        let content = UNMutableNotificationContent()
+        content.title = String(localized: "Check your recording")
+        content.body = String(localized: "Open Eigen Watch to check your recording.")
+        content.sound = .default
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, nextReminder - elapsed), repeats: false)
+        let request = UNNotificationRequest(identifier: Self.reminderID, content: content, trigger: trigger)
+        UNUserNotificationCenter.current().add(request, withCompletionHandler: nil)
+    }
+
+    private func cancelBackgroundReminder() {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: [Self.reminderID])
+        center.removeDeliveredNotifications(withIdentifiers: [Self.reminderID])
+    }
+
     func mark() {
         guard phase == .recording, var capture = active, let recording else { return }
         capture.markers.append(.init(id: UUID(), date: Date(), offset: capture.duration + recording.currentTime))
@@ -111,6 +149,7 @@ final class Recorder: NSObject, ObservableObject, AVAudioRecorderDelegate, AVAud
 
     func stop() {
         phase = .paused
+        recordingReminderAt = nil
         closeSegment()
         deactivate()
         guard var capture = active else { return }
@@ -156,11 +195,13 @@ final class Recorder: NSObject, ObservableObject, AVAudioRecorderDelegate, AVAud
 
     private func openSegment() {
         guard let capture = active else { return }
+        let isStartingOrResuming = phase != .recording
         notice = nil
         do {
             try store.requireCapacity()
-            if phase != .recording {
+            if isStartingOrResuming {
                 try audioSession.setCategory(.playAndRecord, mode: .default)
+                try? audioSession.setAllowHapticsAndSystemSoundsDuringRecording(true)
                 try audioSession.setActive(true)
             }
             segmentIndex = (capture.segments.last?.index ?? -1) + 1
@@ -175,11 +216,13 @@ final class Recorder: NSObject, ObservableObject, AVAudioRecorderDelegate, AVAud
             guard recorder.record(forDuration: 60) else { throw CocoaError(.fileWriteUnknown) }
             recording = recorder
             phase = .recording
+            if isStartingOrResuming { scheduleBackgroundReminder() }
             rotation = Task { [weak self] in
                 while !Task.isCancelled {
                     do { try await Task.sleep(for: .seconds(1)) } catch { return }
                     guard let self, self.recording === recorder else { return }
                     self.elapsed = (self.active?.duration ?? 0) + recorder.currentTime
+                    self.checkRecordingReminder()
                 }
             }
         } catch CaptureStore.StorageError.limitReached {
@@ -310,6 +353,7 @@ final class Recorder: NSObject, ObservableObject, AVAudioRecorderDelegate, AVAud
     }
 
     private func deactivate() {
+        cancelBackgroundReminder()
         try? audioSession.setActive(false, options: .notifyOthersOnDeactivation)
     }
 

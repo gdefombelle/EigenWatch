@@ -52,20 +52,42 @@ struct EigenWatchSplash: View {
     }
 }
 
-/// Usage: wrap the root view. Skip the splash when the app was opened to
-/// record (complication, Action button, intent): recording must start at once.
+struct WatchSplashSuppression: PreferenceKey {
+    static let defaultValue = false
+
+    static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = value || nextValue()
+    }
+}
+
+enum WatchSplashPresentation: Equatable {
+    case awaitingOpen, showing, hidden
+
+    mutating func update(for phase: ScenePhase, suppress: Bool) {
+        switch phase {
+        case .background: self = .awaitingOpen
+        case .active where self == .awaitingOpen: self = suppress ? .hidden : .showing
+        default: break
+        }
+    }
+}
+
 struct SplashGate<Content: View>: View {
-    var skip = false
     @ViewBuilder var content: () -> Content
 
     private final class Presentation: ObservableObject {
-        @Published var done = false
+        @Published var splash = WatchSplashPresentation.awaitingOpen
+        @Published var captureInUse = false
     }
 
+    @Environment(\.scenePhase) private var scenePhase
+    @ObservedObject private var recordingLaunch = WatchRecordingLaunch.shared
     @StateObject private var presentation = Presentation()
+    private var suppressSplash: Bool { recordingLaunch.skipSplash || presentation.captureInUse }
 
     var body: some View {
-        let showsSplash = !skip && !presentation.done
+        let showsSplash = !suppressSplash && (presentation.splash == .showing
+            || (presentation.splash == .awaitingOpen && scenePhase == .active))
         content()
             .accessibilityHidden(showsSplash)
             .overlay {
@@ -76,12 +98,23 @@ struct SplashGate<Content: View>: View {
                     }
                 }
                 .allowsHitTesting(showsSplash)
-                .transaction { if skip { $0.disablesAnimations = true } }
+                .transaction { if suppressSplash { $0.disablesAnimations = true } }
             }
-            .task(id: skip) {
-                guard !skip, !presentation.done else { return }
+            .onChange(of: scenePhase, initial: true) { _, phase in
+                presentation.splash.update(for: phase, suppress: suppressSplash)
+                if phase == .background { recordingLaunch.resetSplashBypass() }
+            }
+            .onPreferenceChange(WatchSplashSuppression.self) { inUse in
+                presentation.captureInUse = inUse
+                if inUse && presentation.splash == .showing { presentation.splash = .hidden }
+            }
+            .onChange(of: recordingLaunch.skipSplash) { _, skip in
+                if skip && presentation.splash == .showing { presentation.splash = .hidden }
+            }
+            .task(id: showsSplash) {
+                guard showsSplash else { return }
                 do { try await Task.sleep(for: .milliseconds(3500)) } catch { return }
-                withAnimation(.easeOut(duration: 0.25)) { presentation.done = true }
+                withAnimation(.easeOut(duration: 0.25)) { presentation.splash = .hidden }
             }
     }
 }

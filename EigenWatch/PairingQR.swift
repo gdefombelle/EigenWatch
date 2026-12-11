@@ -1,13 +1,12 @@
 import Foundation
 
-/// QR Model 2, version 5-L, byte mode, mask 0. watchOS has no Core Image QR generator.
+/// QR Model 2, version 3-L, byte mode, mask 0. watchOS has no Core Image QR generator.
 struct PairingQR {
-    static let size = 37
     let modules: [[Bool]]
 
     init?(_ value: String) {
         let bytes = Array(value.utf8)
-        guard bytes.count <= 106 else { return nil }
+        guard bytes.count <= 53 else { return nil }
 
         var bits = [Bool]()
         func append(_ value: Int, count: Int) {
@@ -20,12 +19,12 @@ struct PairingQR {
         var data = stride(from: 0, to: bits.count, by: 8).map { start in
             bits[start..<start + 8].reduce(UInt8(0)) { ($0 << 1) | ($1 ? 1 : 0) }
         }
-        for index in data.count..<108 {
+        for index in data.count..<55 {
             data.append((index - bits.count / 8).isMultiple(of: 2) ? 0xEC : 0x11)
         }
         let codewords = data + Self.correction(for: data)
 
-        let size = Self.size
+        let size = 29
         var grid = Array(repeating: Array<Bool?>(repeating: nil, count: size), count: size)
         func set(_ x: Int, _ y: Int, _ dark: Bool) {
             guard (0..<size).contains(x), (0..<size).contains(y) else { return }
@@ -44,7 +43,7 @@ struct PairingQR {
             }
         }
         for dy in -2...2 {
-            for dx in -2...2 { set(30 + dx, 30 + dy, max(abs(dx), abs(dy)) != 1) }
+            for dx in -2...2 { set(22 + dx, 22 + dy, max(abs(dx), abs(dy)) != 1) }
         }
 
         func format(_ bit: Int) -> Bool { 0x77C4 & (1 << bit) != 0 }
@@ -80,7 +79,7 @@ struct PairingQR {
     }
 
     private static func correction(for data: [UInt8]) -> [UInt8] {
-        let degree = 26
+        let degree = 15
         var polynomial = [UInt8](repeating: 0, count: degree)
         polynomial[degree - 1] = 1
         var root: UInt8 = 1

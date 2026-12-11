@@ -9,6 +9,7 @@ struct PairingScreen: View {
     let back: () -> Void
     let continuePairing: () -> Void
     let sampleCode: Bool
+    @ObservedObject var account: WatchAccount
 
     private final class Demo: ObservableObject {
         @Published var code: String
@@ -17,16 +18,17 @@ struct PairingScreen: View {
 
         init(phase: Phase, sampleCode: Bool) {
             self.phase = phase
-            code = sampleCode ? "K7P4QX" : PairingScreen.demoCode()
+            code = "K7P4QX"
             expiresAt = .now.addingTimeInterval(sampleCode && phase == .fallback ? 272 : 300)
         }
     }
 
     @StateObject private var demo: Demo
 
-    init(layout: WatchLayout, initialPhase: Phase = .code, sampleCode: Bool = false,
+    init(layout: WatchLayout, account: WatchAccount, initialPhase: Phase = .code, sampleCode: Bool = false,
          back: @escaping () -> Void, continuePairing: @escaping () -> Void) {
         self.layout = layout
+        self.account = account
         self.sampleCode = sampleCode
         self.back = back
         self.continuePairing = continuePairing
@@ -37,69 +39,122 @@ struct PairingScreen: View {
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
             WatchFittingContent {
                 Group {
-                    if demo.phase == .paired {
+                    if !sampleCode {
+                        livePairing(at: timeline.date)
+                    } else if demo.phase == .paired {
                         paired
                     } else if demo.phase == .expired || timeline.date >= demo.expiresAt {
                         expired
                     } else {
                         switch demo.phase {
-                        case .fallback: fallback(remaining: demo.expiresAt.timeIntervalSince(timeline.date))
+                        case .fallback:
+                            fallback(code: demo.code, address: Self.pairingAddress,
+                                     remaining: demo.expiresAt.timeIntervalSince(timeline.date))
                         case .waiting: waiting
-                        default: qr
+                        default: qr(code: demo.code, url: "https://\(Self.pairingAddress)?code=\(demo.code)")
                         }
                     }
                 }
-                .padding(.horizontal, 10)
-                .padding(.top, 3)
+                .padding(.horizontal, 14)
+                .padding(.top, 8)
                 .padding(.bottom, 6)
                 .multilineTextAlignment(.center)
             }
         }
+        .onAppear { if !sampleCode { account.pair() } }
+        .onDisappear { if !sampleCode { account.cancelPairing() } }
     }
 
-    private var formatted: String { "\(demo.code.prefix(3)) \(demo.code.suffix(3))" }
+    @ViewBuilder
+    private func livePairing(at date: Date) -> some View {
+        if account.credentials != nil {
+            paired
+        } else if account.pairingExpired || account.pending.map({ $0.expiresAt <= date }) == true {
+            expired
+        } else if let pending = account.pending {
+            VStack(spacing: 4) {
+                if demo.phase == .fallback {
+                    fallback(code: pending.challenge.userCode, address: Self.pairingAddress,
+                             remaining: pending.expiresAt.timeIntervalSince(date))
+                } else {
+                    qr(code: pending.challenge.userCode, url: pending.challenge.verificationURIComplete.absoluteString)
+                }
+                if let notice = account.pairingNotice {
+                    watchText(notice, 11, color: WatchPalette.secondary)
+                }
+            }
+        } else {
+            VStack(spacing: 8) {
+                HStack {
+                    backButton(action: back)
+                    watchText(String(localized: "Pair My Watch"), 14, weight: .semibold)
+                    Spacer(minLength: 0)
+                }
+                if account.isPairing { ProgressView() }
+                watchText(account.pairingNotice ?? String(localized: "Waiting…"), 12,
+                          color: WatchPalette.secondary)
+                if !account.isPairing {
+                    WatchPill(String(localized: "New code"), height: 36, action: newCode)
+                }
+            }
+        }
+    }
 
-    private var qr: some View {
+    private func formatted(_ code: String) -> String { "\(code.prefix(3)) \(code.suffix(3))" }
+
+    private func qr(code: String, url: String) -> some View {
         VStack(spacing: 3) {
+            let headerHeight: CGFloat = 26
+            let codeHeight: CGFloat = 24
+            let buttonHeight: CGFloat = layout.isShort ? 30 : 36
+            // Reserve room for the corners, title, code and manual entry on small displays.
+            let qrHeight = max(74, min(144, layout.availableHeight - 15 - headerHeight - codeHeight - buttonHeight - 9))
             HStack(spacing: 6) {
-                backButton(action: back)
-                watchText(String(localized: "Pair My Watch"), 14, weight: .semibold)
-                    .lineLimit(1)
+                iconButton(.back, diameter: 26, label: String(localized: "Back"), action: back)
+                Text("Pair My Watch")
+                    .font(.system(size: 13, weight: .semibold))
+                    .lineLimit(2)
                     .minimumScaleFactor(0.78)
+                    .multilineTextAlignment(.leading)
                     .layoutPriority(1)
                 Spacer(minLength: 0)
             }
-            .frame(height: 28)
-            if let qr = PairingQR("https://\(Self.pairingAddress)?code=\(demo.code)") {
-                Button { demo.phase = .waiting } label: {
-                    QRCanvas(qr: qr)
-                        .frame(width: layout.qrSize, height: layout.qrSize)
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
+            .padding(.leading, 4)
+            .frame(height: headerHeight)
+            if let qr = PairingQR(url) {
+                let image = QRCanvas(qr: qr)
+                    .frame(width: qrHeight, height: qrHeight)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                if sampleCode {
+                    Button { demo.phase = .waiting } label: { image }
+                        .buttonStyle(.plain)
                         .accessibilityLabel(String(localized: "Simulate scanning the QR code"))
+                } else {
+                    image.accessibilityLabel(String(localized: "Scan with iPhone"))
                 }
-                .buttonStyle(.plain)
             }
             HStack(spacing: 6) {
-                watchText(formatted, layout.inlineCodeSize, weight: .bold, lineHeight: layout.inlineCodeHeight)
+                watchText(formatted(code), layout.inlineCodeSize, weight: .bold)
                     .tracking(1.2)
-                    .accessibilityLabel(String(localized: "Demo code \(formatted)"))
-                watchText(String(localized: "Demo"), 10, color: WatchPalette.secondary)
-                    .accessibilityHidden(true)
+                if sampleCode {
+                    watchText(String(localized: "Demo"), 10, color: WatchPalette.secondary)
+                }
             }
-            WatchPill(String(localized: "Backup code"), height: layout.inlineButtonHeight, size: 13) {
+            .frame(height: codeHeight)
+            WatchPill(String(localized: "Backup code"), height: buttonHeight, size: 13) {
                 demo.phase = .fallback
             }
         }
     }
 
-    private func fallback(remaining: TimeInterval) -> some View {
+    private func fallback(code: String, address: String, remaining: TimeInterval) -> some View {
         VStack(spacing: layout.isShort ? 4 : 6) {
             HStack(spacing: 6) {
                 backButton { demo.phase = .code }
                 watchText(String(localized: "Backup code"), 14, weight: .semibold)
                 Spacer(minLength: 0)
             }
-            watchText(formatted, layout.backupCodeSize, weight: .bold)
+            watchText(formatted(code), layout.backupCodeSize, weight: .bold)
                 .monospacedDigit()
                 .tracking(1.6)
                 .padding(.vertical, layout.isShort ? 0 : 4)
@@ -107,7 +162,7 @@ struct PairingScreen: View {
                 watchText(String(localized: "Enter this code on another device at"), 11,
                           color: WatchPalette.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                watchText(Self.pairingAddress, 12, weight: .semibold)
+                watchText(address, 12, weight: .semibold)
                     .lineLimit(1)
                     .minimumScaleFactor(0.82)
             }
@@ -137,9 +192,10 @@ struct PairingScreen: View {
             Circle().fill(WatchPalette.green).frame(width: 52, height: 52)
                 .overlay { WatchIcon(.check, size: 28).foregroundStyle(.black) }
             watchText(String(localized: "Watch paired"), 16, weight: .semibold)
-            watchText(sampleCode ? String(localized: "Camille Martin · Atelier Nord") :
-                        String(localized: "Demo · simulated pairing"), 12, color: WatchPalette.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            if sampleCode {
+                watchText(String(localized: "Camille Martin · Atelier Nord"), 12, color: WatchPalette.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             WatchPill(String(localized: "Continue"), height: 44, primary: true, action: continuePairing).padding(.top, 4)
         }
         .frame(maxHeight: .infinity)
@@ -147,6 +203,10 @@ struct PairingScreen: View {
 
     private var expired: some View {
         VStack(spacing: 6) {
+            HStack {
+                backButton(action: back)
+                Spacer(minLength: 0)
+            }
             WatchIcon(.clock, size: 40).foregroundStyle(WatchPalette.orange)
             watchText(String(localized: "Code expired"), 16, weight: .semibold)
             watchText(String(localized: "Codes are valid for 5 minutes."), 12, color: WatchPalette.secondary)
@@ -156,9 +216,13 @@ struct PairingScreen: View {
     }
 
     private func newCode() {
-        demo.code = Self.demoCode()
-        demo.expiresAt = Date.now.addingTimeInterval(300)
         demo.phase = .code
+        if sampleCode {
+            demo.code = Self.demoCode()
+            demo.expiresAt = Date.now.addingTimeInterval(300)
+        } else {
+            account.pair(newCode: true)
+        }
     }
 
     private static func demoCode() -> String {
@@ -173,7 +237,7 @@ private struct QRCanvas: View {
 
     var body: some View {
         Canvas { context, size in
-            let count = CGFloat(PairingQR.size + 8)
+            let count = CGFloat(qr.modules.count + 8)
             let module = floor(min(size.width, size.height) * scale / count) / scale
             let origin = floor((size.width - count * module) * scale / 2) / scale
             var path = Path()

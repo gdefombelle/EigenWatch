@@ -122,6 +122,17 @@
         }
       }
     },
+    "Allow Eigen Watch notifications in Settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorise les notifications d’Eigen Watch dans les réglages."
+          }
+        }
+      }
+    },
     "Allow microphone access in Settings." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -232,6 +243,17 @@
         }
       }
     },
+    "Automatic retry" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réessai automatique"
+          }
+        }
+      }
+    },
     "Back" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -239,6 +261,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retour"
+          }
+        }
+      }
+    },
+    "Background reminders" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rappels en arrière-plan"
           }
         }
       }
@@ -283,6 +316,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Annuler"
+          }
+        }
+      }
+    },
+    "Check your recording" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifie ton enregistrement"
           }
         }
       }
@@ -343,6 +387,17 @@
       }
     },
     "Continue" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuer"
+          }
+        }
+      }
+    },
+    "Continue recording" : {
       "extractionState" : "manual",
       "localizations" : {
         "fr" : {
@@ -595,6 +650,17 @@
         }
       }
     },
+    "Dismiss the reminder and keep recording" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ferme le rappel et laisse l’enregistrement tourner"
+          }
+        }
+      }
+    },
     "Done" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -641,6 +707,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Échec · audio sauvegardé"
+          }
+        }
+      }
+    },
+    "Finalizing upload" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finalisation de l’envoi"
           }
         }
       }
@@ -832,6 +909,17 @@
         }
       }
     },
+    "Location attached" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capture géolocalisée"
+          }
+        }
+      }
+    },
     "Location permission" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -964,6 +1052,17 @@
         }
       }
     },
+    "Network unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connexion indisponible"
+          }
+        }
+      }
+    },
     "New code" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -993,6 +1092,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun audio n’a été enregistré."
+          }
+        }
+      }
+    },
+    "No location" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capture sans position"
           }
         }
       }
@@ -1059,6 +1169,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OK"
+          }
+        }
+      }
+    },
+    "Open Eigen Watch to check your recording." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre Eigen Watch pour vérifier ton enregistrement."
           }
         }
       }
@@ -1228,6 +1349,17 @@
         }
       }
     },
+    "Preparing upload" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préparation de l’envoi"
+          }
+        }
+      }
+    },
     "Pro pack price?" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1301,6 +1433,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prête · %@"
+          }
+        }
+      }
+    },
+    "Recent captures" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Captures récentes"
           }
         }
       }
@@ -1470,6 +1613,17 @@
         }
       }
     },
+    "Retry sync" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relancer la synchronisation"
+          }
+        }
+      }
+    },
     "Return to design gallery" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1488,6 +1642,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enregistré sur la montre"
+          }
+        }
+      }
+    },
+    "Scan with iPhone" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scanner avec l’iPhone"
           }
         }
       }
@@ -1532,6 +1697,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écrans"
+          }
+        }
+      }
+    },
+    "Segments sent: %lld/%lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segments envoyés : %1$lld/%2$lld"
           }
         }
       }
@@ -1701,6 +1877,28 @@
         }
       }
     },
+    "Sync failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Échec de la synchronisation"
+          }
+        }
+      }
+    },
+    "Sync unavailable in this version" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoi indisponible dans cette version"
+          }
+        }
+      }
+    },
     "Sync unavailable. Your audio is saved on this watch." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1840,6 +2038,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’autorisation de la montre a expiré. Associez-la à nouveau pour reprendre la synchronisation."
+          }
+        }
+      }
+    },
+    "Watch not paired" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Montre non associée"
           }
         }
       }
